@@ -181,17 +181,19 @@ img, video, canvas { max-width: 100%; display: block; }
   min-height: 100dvh;
 }
 
-/* Sidebar overlay (mobile) */
+/* FIX 3: Sidebar overlay — dims background without breaking content visibility.
+   backdrop-filter REMOVED — caused entire page to disappear on Chrome/Safari.
+   pointer-events handled below in the FIX 3 FINAL block. */
 #sb-overlay {
   display: none;
   position: fixed;
   inset: 0;
   z-index: 199;
-  background: rgba(0,0,0,.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.55);
 }
-#sb-overlay.visible { display: block; }
+#sb-overlay.visible {
+  display: block;
+}
 
 /* Modal overlay */
 #modal-overlay {
@@ -283,6 +285,10 @@ img, video, canvas { max-width: 100%; display: block; }
 /* ─────────────────────────────────────────
    SIDEBAR
 ───────────────────────────────────────── */
+/* FIX 3 FINAL: Sidebar z-index 200 sits above overlay (199).
+   backdrop-filter kept for glass effect but isolation removed —
+   isolation was causing sidebar to be treated as a separate layer
+   that the overlay could bleed into on some browsers. */
 #sidebar {
   width: var(--nav-w);
   height: 100dvh;
@@ -301,6 +307,7 @@ img, video, canvas { max-width: 100%; display: block; }
   overflow-x: hidden;
   transition: transform var(--t-med) var(--ease), background var(--t-med) var(--ease);
   will-change: transform;
+  /* isolation: isolate REMOVED — was creating stacking context conflict */
 }
 [dir="rtl"] #sidebar { left: auto; right: 0; border-right: none; border-left: 1px solid var(--border); }
 
@@ -398,6 +405,9 @@ img, video, canvas { max-width: 100%; display: block; }
 /* ─────────────────────────────────────────
    TOPBAR
 ───────────────────────────────────────── */
+/* FIX 2: Added explicit align-items:center on topbar and all direct children
+   to ensure left side (hamburger+title) and right side (tb-actions) sit
+   on the exact same horizontal baseline */
 #topbar {
   position: fixed;
   top: 0;
@@ -409,14 +419,16 @@ img, video, canvas { max-width: 100%; display: block; }
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border);
   display: flex;
-  align-items: center;
+  align-items: center;       /* FIX 2: vertical centering for all children */
   padding: 0 clamp(14px, 3vw, 24px);
   gap: 10px;
   z-index: 150;
+  box-sizing: border-box;    /* FIX 2: prevent any padding from skewing height */
   transition: left var(--t-med) var(--ease), right var(--t-med) var(--ease), background var(--t-med) var(--ease);
 }
 [dir="rtl"] #topbar { left: 0; right: var(--nav-w); }
 
+/* FIX 2: hamburger explicitly aligned to vertical center */
 .hamburger {
   display: none;
   flex-direction: column;
@@ -426,6 +438,7 @@ img, video, canvas { max-width: 100%; display: block; }
   cursor: pointer;
   min-width: 38px; min-height: 38px;
   align-items: center; justify-content: center;
+  align-self: center;  /* FIX 2 */
   transition: background var(--t-fast);
   flex-shrink: 0;
 }
@@ -437,10 +450,27 @@ img, video, canvas { max-width: 100%; display: block; }
   display: block;
   transition: all var(--t-fast);
 }
-.topbar-title { font-weight: 700; font-size: clamp(.88rem,2.5vw,1.05rem); flex: 1; min-width: 0; overflow: hidden; }
+/* FIX 2: Both title and actions explicitly aligned to center of topbar */
+.topbar-title {
+  font-weight: 700;
+  font-size: clamp(.88rem,2.5vw,1.05rem);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  align-self: center;        /* FIX 2 */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .topbar-title small { display: block; font-size: .64rem; color: var(--tx-3); font-weight: 400; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.tb-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.tb-actions {
+  display: flex;
+  align-items: center;       /* FIX 2: align all action buttons on same axis */
+  gap: 7px;
+  flex-shrink: 0;
+  align-self: center;        /* FIX 2 */
+}
 .tb-btn {
   width: 38px; height: 38px;
   border-radius: var(--r-sm);
@@ -1003,24 +1033,35 @@ img, video, canvas { max-width: 100%; display: block; }
 
 /* ─── SIDEBAR TOGGLE BUTTON (always visible) ─── */
 #sb-toggle-btn {
-  position: fixed;
-  top: 50%;
-  left: 0;
-  transform: translateY(-50%);
-  z-index: 9999;
-  width: 20px;
-  height: 56px;
-  background: linear-gradient(180deg, var(--p1), var(--p2));
-  border-radius: 0 8px 8px 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 2px 0 14px rgba(99,102,241,.5);
-  transition: width 200ms ease, left 250ms ease;
-  border: none;
-  outline: none;
-  padding: 0;
+  display: none !important;
+}
+
+/* FIX 1: Three-dots button removed — hamburger only */
+
+/* ROOT FIX — SIDEBAR ALWAYS CLICKABLE
+   
+   The overlay covers full screen. Any pointer-events:auto on it
+   would block sidebar clicks regardless of z-index on some browsers/devices.
+   
+   SOLUTION: Overlay is pointer-events:none (visual dim only).
+   Closing on outside-click is handled by a JS document listener
+   that checks if click target is outside the sidebar. */
+
+/* Sidebar and all children: always interactive */
+#sidebar,
+#sidebar .nav-item,
+#sidebar button,
+#sidebar a,
+#sidebar div {
+  pointer-events: auto !important;
+}
+
+/* Overlay: visual dim only — NEVER blocks pointer events */
+#sb-overlay {
+  pointer-events: none !important;
+}
+#sb-overlay.visible {
+  pointer-events: none !important;
 }
 #sb-toggle-btn:hover { width: 26px; }
 #sb-toggle-btn .sb-arrow {
@@ -1735,8 +1776,18 @@ function bindAllEvents() {
   /* Hamburger */
   var hamb = document.getElementById('hamburger'); if (hamb) hamb.addEventListener('click', toggleSidebar);
 
-  /* Sidebar overlay */
-  $('sb-overlay').addEventListener('click', closeSidebar);
+  /* ROOT FIX: overlay is pointer-events:none so we use a document listener instead.
+     Close sidebar when user clicks/taps OUTSIDE the sidebar on mobile. */
+  document.addEventListener('click', function(e) {
+    var sb = document.getElementById('sidebar');
+    var hamBtn = document.getElementById('hamburger');
+    if (!sb) return;
+    if (!sb.classList.contains('open')) return;
+    /* If click is inside sidebar or on the hamburger button → do nothing */
+    if (sb.contains(e.target)) return;
+    if (hamBtn && hamBtn.contains(e.target)) return;
+    closeSidebar();
+  });
 
   /* Sidebar nav items — single delegated listener */
   var sbEl = document.getElementById('sidebar'); if (sbEl) sbEl.addEventListener('click', function(e) {
@@ -1786,13 +1837,14 @@ function bindAllEvents() {
   /* Ripple on interactive elements */
   document.addEventListener('click', handleRipple, { passive: true });
 
-  /* Sidebar toggle button */
+  /* Sidebar toggle button (legacy sb-toggle-btn — hidden) */
   var sbToggleBtn = document.getElementById('sb-toggle-btn');
   if (sbToggleBtn) {
     sbToggleBtn.addEventListener('click', function() {
       toggleSidebar();
     });
   }
+  /* FIX 1: sb-dots-btn removed — hamburger (#hamburger) is the only toggle */
 
   /* Keyboard: ESC closes panels */
   document.addEventListener('keydown', e => {
