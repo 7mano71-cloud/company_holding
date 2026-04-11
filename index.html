@@ -189,7 +189,7 @@ img, video, canvas { max-width: 100%; display: block; }
   position: fixed;
   inset: 0;
   z-index: 199;
-  background: rgba(0, 0, 0, 0.55);
+  background: transparent;
 }
 #sb-overlay.visible {
   display: block;
@@ -296,8 +296,6 @@ img, video, canvas { max-width: 100%; display: block; }
   top: 0;
   left: 0;
   background: var(--surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -415,8 +413,6 @@ img, video, canvas { max-width: 100%; display: block; }
   right: 0;
   height: var(--top-h);
   background: var(--surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;       /* FIX 2: vertical centering for all children */
